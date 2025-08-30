@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>CRM بسيط — إدارة العملاء والصفقات</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* ---------- vars ---------- */
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --accent:#0b7a5f;
+      --accent-2:#0a6a50;
+      --muted:#6b6b7a;
+      --danger:#e53935;
+      --radius:10px;
+      --shadow: 0 8px 30px rgba(15,15,30,0.06);
+      --glass: rgba(255,255,255,0.6);
+      --max-w:1200px;
+      --trans: 0.22s ease;
+    }
+
+    /* ---------- reset ---------- */
+    *{box-sizing:border-box;margin:0;padding:0;font-family:"Cairo",system-ui,Segoe UI,Arial;}
+    html,body{height:100%}
+    body{
+      background:var(--bg); color:#0f1724; line-height:1.45;
+      -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+      padding:18px;
+    }
+    a{color:inherit;text-decoration:none}
+    button{font-family:inherit}
+    input,textarea,select,button{outline:none}
+
+    /* ---------- layout ---------- */
+    .app{max-width:var(--max-w);margin:0 auto;background:linear-gradient(180deg,var(--bg),#fff);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 6px 18px 6px}
+    header h1{font-size:20px}
+    .top-actions{display:flex;gap:8px;align-items:center}
+
+    /* ---------- grid ---------- */
+    .grid{display:grid;grid-template-columns: 320px 1fr; gap:18px}
+    @media(min-width:1100px){ .grid{grid-template-columns: 300px 1fr} }
+    @media(max-width:880px){ .grid{grid-template-columns:1fr} }
+
+    /* ---------- sidebar (left) ---------- */
+    .sidebar{background:var(--card);border-radius:12px;padding:14px;box-shadow:var(--shadow);height:fit-content}
+    .section-title{font-weight:700;margin-bottom:10px;color:var(--accent-2)}
+    .btn{background:var(--accent);color:#fff;padding:10px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700;transition:var(--trans)}
+    .btn.ghost{background:#fff;color:var(--accent);border:1px solid #eee}
+    .btn.danger{background:var(--danger)}
+    .small{padding:6px 8px;font-size:14px;border-radius:8px}
+    .muted{color:var(--muted);font-size:14px}
+
+    .searchbox{display:flex;gap:8px;margin:8px 0}
+    .searchbox input{flex:1;padding:8px;border-radius:8px;border:1px solid #e9e9ef}
+
+    .stats{display:grid;gap:10px;margin-top:12px}
+    .stat{background:linear-gradient(180deg,#fff,#fbfbfb);padding:10px;border-radius:8px;box-shadow:0 6px 18px rgba(10,10,20,0.03)}
+    .stat strong{display:block;font-size:18px}
+    .filters{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+    .filters select,input{padding:8px;border-radius:8px;border:1px solid #eee}
+
+    /* ---------- main content ---------- */
+    .main{min-height:400px}
+    .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:12px}
+    .toolbar-left{display:flex;gap:8px;align-items:center}
+    .toolbar-right{display:flex;gap:8px;align-items:center}
+
+    .cards{display:grid;gap:12px}
+    .list{display:grid;gap:10px}
+
+    .card-item{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(10,10,20,0.03);display:flex;align-items:flex-start;gap:12px;transition:transform var(--trans)}
+    .card-item:hover{transform:translateY(-4px)}
+    .avatar{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px}
+    .card-body{flex:1}
+    .card-title{font-weight:700}
+    .card-sub{font-size:13px;color:var(--muted);margin-top:4px}
+    .card-actions{display:flex;gap:8px;margin-top:8px}
+
+    /* ---------- forms & modal ---------- */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:10000;opacity:0;pointer-events:none;transition:var(--trans)}
+    .modal-backdrop.open{opacity:1;pointer-events:all}
+    .modal{background:var(--card);padding:16px;border-radius:12px;min-width:320px;max-width:880px;box-shadow:var(--shadow)}
+    .form-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    .form-row input,.form-row select,textarea{padding:8px;border-radius:8px;border:1px solid #eee;min-width:0;flex:1}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+
+    .chip{display:inline-block;padding:6px 8px;border-radius:999px;background:#f0f6f5;border:1px solid #e6efec;margin:4px;font-size:13px}
+    .tag{background:#fff;padding:6px 8px;border-radius:8px;border:1px dashed #eee}
+
+    /* ---------- tables ---------- */
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px;border-bottom:1px solid #f2f2f7;text-align:right}
+    th{background:#fbfbfb;text-align:right;font-weight:700;color:var(--muted)}
+
+    /* ---------- footer ---------- */
+    .footer{margin-top:16px;padding-top:12px;border-top:1px dashed #eee;text-align:center;color:var(--muted);font-size:13px}
+
+    /* ---------- toast ---------- */
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:#111;color:#fff;padding:10px 14px;border-radius:8px;z-index:12000;opacity:0;transition:var(--trans)}
+    .toast.show{opacity:1}
+
+    /* ---------- tiny helpers ---------- */
+    .hidden{display:none}
+    .flex{display:flex;align-items:center;gap:8px}
+    .grow{flex:1}
+    .right{text-align:right}
+    .center{text-align:center}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>CRM — إدارة العملاء والصفقات</h1>
+      <div class="top-actions">
+        <button class="btn" id="btn-add-contact">➕ عميل / جهة جديدة</button>
+        <button class="btn ghost" id="btn-backup">⬇️ نسخة احتياطية</button>
+        <button class="btn ghost" id="btn-restore">⬆️ استعادة</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- sidebar -->
+      <aside class="sidebar" aria-label="شريط جانبي">
+        <div>
+          <div class="section-title">بحث سريع</div>
+          <div class="searchbox">
+            <input type="search" id="quickSearch" placeholder="ابحث بالاسم أو رقم التليفون">
+            <button class="small" id="btn-search">ابحث</button>
+          </div>
+
+          <div class="section-title">المرشحات</div>
+          <div class="filters">
+            <select id="filter-tag"><option value="">كل التاجات</option></select>
+            <select id="filter-status"><option value="">كل الحالات</option><option value="lead">Lead</option><option value="customer">Customer</option></select>
+            <input type="text" id="filter-company" placeholder="اسم الشركة">
+            <button class="small" id="clearFilters">مسح الفلاتر</button>
+          </div>
+
+          <div class="section-title" style="margin-top:14px">إحصائيات</div>
+          <div class="stats">
+            <div class="stat"><div class="muted">عدد العملاء</div><strong id="stat-contacts">0</strong></div>
+            <div class="stat"><div class="muted">الصفقات المفتوحة</div><strong id="stat-deals">0</strong></div>
+            <div class="stat"><div class="muted">قيمة الصفقات (جنيه)</div><strong id="stat-deals-value">0</strong></div>
+            <div class="stat"><div class="muted">المهام المفتوحة</div><strong id="stat-tasks">0</strong></div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="section-title">إدارة البيانات</div>
+            <div style="display:flex;gap:8px;flex-direction:column">
+              <button id="btn-import-csv" class="small ghost">استيراد CSV</button>
+              <button id="btn-export-csv" class="small ghost">تصدير CSV</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- main -->
+      <main class="main">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="muted">عرض:</div>
+            <select id="viewMode" class="small">
+              <option value="contacts">العملاء</option>
+              <option value="companies">الشركات</option>
+              <option value="deals">الصفقات</option>
+              <option value="tasks">المهام</option>
+            </select>
+            <button class="small" id="btn-refresh">تحديث</button>
+          </div>
+
+          <div class="toolbar-right">
+            <input type="text" id="globalSearch" placeholder="ابحث..." style="padding:8px;border-radius:8px;border:1px solid #eee">
+          </div>
+        </div>
+
+        <section class="cards" id="listContainer">
+          <!-- محتوى ديناميكي هنا -->
+        </section>
+
+        <div class="footer">نسخة تجريبية — البيانات محفوظة محليًا في المتصفح (localStorage).</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- modal add/edit contact -->
+  <div class="modal-backdrop" id="modalAdd" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">إضافة عميل جديد</h3>
+      <div style="margin-top:8px">
+        <div class="form-row">
+          <div style="flex:1">
+            <label>الاسم الكامل</label>
+            <input id="f-name" placeholder="مثال: أحمد علي">
+          </div>
+          <div style="width:170px">
+            <label>الهاتف</label>
+            <input id="f-phone" placeholder="010...">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>البريد الإلكتروني</label>
+            <input id="f-email" placeholder="email@example.com">
+          </div>
+          <div style="width:170px">
+            <label>الحالة</label>
+            <select id="f-status">
+              <option value="lead">Lead</option>
+              <option value="customer">Customer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>الشركة</label>
+            <input id="f-company" placeholder="اسم الشركة (اختياري)">
+          </div>
+          <div style="width:170px">
+            <label>تاريخ الميلاد</label>
+            <input id="f-bdate" placeholder="YYYY-MM-DD">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>تاجز / وسوم (افصل بفواصل)</label>
+            <input id="f-tags" placeholder="vip, lead-saudi">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>ملاحظات</label>
+            <textarea id="f-notes" rows="3" placeholder="ملاحظات عن هذا العميل"></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button class="btn" id="saveContact">حفظ العميل</button>
+          <button class="btn ghost" id="cancelAdd">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal deal -->
+  <div class="modal-backdrop" id="modalDeal" aria-hidden="true">
+    <div class="modal" role="dialog">
+      <h3 id="modalDealTitle">إنشاء صفقة</h3>
+      <div style="margin-top:8px">
+        <div class="form-row">
+          <div style="flex:1">
+            <label>العنوان</label>
+            <input id="d-title" placeholder="مثال: صفقة بيع عطر">
+          </div>
+          <div style="width:170px">
+            <label>القيمة (جنيه)</label>
+            <input id="d-value" type="number" placeholder="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div style="flex:1">
+            <label>جهة الاتصال (ID)</label>
+            <select id="d-contact"></select>
+          </div>
+          <div style="width:170px">
+            <label>الحالة</label>
+            <select id="d-status"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div style="flex:1">
+            <label>ملاحظات</label>
+            <textarea id="d-notes" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button class="btn" id="saveDeal">حفظ الصفقة</button>
+          <button class="btn ghost" id="cancelDeal">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- import/export file input hidden -->
+  <input type="file" id="fileInput" accept=".json,.csv" class="hidden">
+
+  <!-- toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /************************************************************************
+     * CRM JS (vanilla) - يستخدم localStorage لتخزين البيانات
+     * هياكل البيانات الأساسية: contacts[], companies[], deals[], tasks[]
+     ************************************************************************/
+
+    // ---------- نموذج بيانات افتراضي للتجربة ----------
+    const DEFAULT_STATE = {
+      contacts: [
+        { id: idGen(), name: 'محمد علي', phone: '01011112222', email:'m.ali@example.com', company: 'شركة النور', status:'lead', tags:['vip'], bdate:'1990-05-12', notes:'مهتم بالعطور' },
+        { id: idGen(), name: 'سارة حسن', phone: '01122223333', email:'s.hassan@example.com', company: '', status:'customer', tags:['newsletter'], bdate:'1995-11-20', notes:'مشتري دائم' }
+      ],
+      companies: [
+        { id: idGen(), name: 'شركة النور', phone:'02-333444', notes:'مورد' }
+      ],
+      deals: [
+        { id: idGen(), title:'صفقة عطر فاخر', value:1299, contactId:null, status:'open', notes:'متابعة الأسبوع القادم' }
+      ],
+      tasks: [
+        { id: idGen(), title:'متابعة محمد', related:'contact', relatedId:null, due:'', done:false }
+      ]
+    };
+
+    // ---------- state management ----------
+    const STORAGE_KEY = 'simple_crm_v1';
+    let STATE = loadState();
+
+    // ---------- init ----------
+    const listContainer = document.getElementById('listContainer');
+    const toast = document.getElementById('toast');
+
+    document.addEventListener('DOMContentLoaded', ()=> {
+      renderStats();
+      populateFilters();
+      renderView();
+      bindUI();
+    });
+
+    // ---------- helpers ----------
+    function idGen(){ return 'id_' + Math.random().toString(36).slice(2,9); }
+    function now(){ return new Date().toISOString(); }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    }
+
+    function loadState(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        try{ return JSON.parse(raw); } catch(e){ console.warn('bad json in storage -> reset'); }
+      }
+      // copy default and ensure ids unique
+      const copy = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      // ensure deals/tasks link to existing contact if possible
+      if(copy.deals.length && copy.contacts.length){
+        copy.deals[0].contactId = copy.contacts[0].id;
+      }
+      return copy;
+    }
+
+    function showToast(msg, time=1600){
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(()=> toast.classList.remove('show'), time);
+    }
+
+    // ---------- UI binding ----------
+    function bindUI(){
+      document.getElementById('btn-add-contact').addEventListener('click', openAddModal);
+      document.getElementById('cancelAdd').addEventListener('click', closeAddModal);
+      document.getElementById('saveContact').addEventListener('click', saveContactFromForm);
+
+      document.getElementById('btn-refresh').addEventListener('click', ()=> { renderView(); showToast('تم التحديث'); });
+      document.getElementById('viewMode').addEventListener('change', renderView);
+
+      document.getElementById('quickSearch').addEventListener('keyup', (e)=> {
+        if(e.key === 'Enter') performQuickSearch();
+      });
+      document.getElementById('btn-search').addEventListener('click', performQuickSearch);
+
+      document.getElementById('clearFilters').addEventListener('click', ()=> { document.getElementById('filter-tag').value = ''; document.getElementById('filter-company').value=''; document.getElementById('filter-status').value=''; renderView(); });
+
+      // backup / restore
+      document.getElementById('btn-backup').addEventListener('click', ()=> {
+        const dataStr = JSON.stringify(STATE, null, 2);
+        downloadFile('crm-backup.json', dataStr);
+      });
+      document.getElementById('btn-restore').addEventListener('click', ()=> {
+        document.getElementById('fileInput').accept = '.json';
+        document.getElementById('fileInput').onchange = handleRestoreFile;
+        document.getElementById('fileInput').click();
+      });
+
+      // CSV import/export (simple)
+      document.getElementById('btn-import-csv').addEventListener('click', ()=> {
+        document.getElementById('fileInput').accept = '.csv';
+        document.getElementById('fileInput').onchange = handleCSVImport;
+        document.getElementById('fileInput').click();
+      });
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+
+      // deals modal
+      document.getElementById('saveDeal').addEventListener('click', saveDealFromForm);
+      document.getElementById('cancelDeal').addEventListener('click', ()=> closeModal('modalDeal'));
+      document.getElementById('offer-btn')?.addEventListener('click', ()=> {}); // placeholder
+    }
+
+    // ---------- quick search ----------
+    function performQuickSearch(){
+      const q = document.getElementById('quickSearch').value.trim().toLowerCase();
+      if(!q){ showToast('اكتب اسم أو رقم للبحث'); return; }
+      // filter contacts by name or phone
+      const results = STATE.contacts.filter(c => (c.name||'').toLowerCase().includes(q) || (c.phone||'').includes(q));
+      if(results.length === 0) showToast('لا توجد نتائج');
+      else {
+        renderContacts(results);
+        showToast('تم عرض النتائج');
+      }
+    }
+
+    // ---------- render stats ----------
+    function renderStats(){
+      document.getElementById('stat-contacts').textContent = STATE.contacts.length;
+      const openDeals = STATE.deals.filter(d=>d.status === 'open').length;
+      document.getElementById('stat-deals').textContent = openDeals;
+      const dealsValue = STATE.deals.reduce((s,d)=> s + (Number(d.value)||0), 0);
+      document.getElementById('stat-deals-value').textContent = dealsValue + ' ج';
+      const openTasks = STATE.tasks.filter(t => !t.done).length;
+      document.getElementById('stat-tasks').textContent = openTasks;
+    }
+
+    // ---------- populate filter lists ----------
+    function populateFilters(){
+      const tagSet = new Set();
+      STATE.contacts.forEach(c => (c.tags||[]).forEach(t=> tagSet.add(t)));
+      const sel = document.getElementById('filter-tag');
+      sel.innerHTML = '<option value=\"\">كل التاجات</option>';
+      tagSet.forEach(t => { const op = document.createElement('option'); op.value=t; op.textContent=t; sel.appendChild(op); });
+    }
+
+    // ---------- view rendering (contacts / companies / deals / tasks) ----------
+    function renderView(){
+      const mode = document.getElementById('viewMode').value;
+      if(mode === 'contacts') renderContacts();
+      else if(mode === 'companies') renderCompanies();
+      else if(mode === 'deals') renderDeals();
+      else if(mode === 'tasks') renderTasks();
+      renderStats();
+      populateFilters();
+    }
+
+    // ---------- render contacts ----------
+    function renderContacts(list = null){
+      const container = listContainer;
+      const contacts = list || STATE.contacts;
+      container.innerHTML = '';
+      // header + actions
+      const header = document.createElement('div'); header.className='card-item';
+      header.innerHTML = `<div class="avatar">C</div><div class="card-body"><div class="card-title">قائمة العملاء <span class="muted">(${contacts.length})</span></div><div class="card-actions"><button class="small" id="btn-new-deal">➕ إضافة صفقة</button><button class="small" id="btn-export-json">🗂️ تصدير JSON</button></div></div>`;
+      container.appendChild(header);
+
+      header.querySelector('#btn-new-deal').addEventListener('click', openDealModal);
+      header.querySelector('#btn-export-json').addEventListener('click', ()=> {
+        downloadFile('contacts.json', JSON.stringify(STATE.contacts, null, 2));
+      });
+
+      contacts.forEach(c => {
+        const el = document.createElement('div'); el.className = 'card-item';
+        el.innerHTML = `<div class="avatar">${ initials(c.name) }</div>
+          <div class="card-body">
+            <div class="card-title">${ escapeHtml(c.name || '-') } <span class="muted">(${ escapeHtml(c.phone||'-') })</span></div>
+            <div class="card-sub">${ escapeHtml(c.company || '-') } — ${ escapeHtml((c.status||'').toUpperCase()) }</div>
+            <div class="card-actions" aria-hidden="false">
+              <button class="small" data-id="${c.id}" onclick="openEdit('${c.id}')">✏️ تعديل</button>
+              <button class="small" data-id="${c.id}" onclick="deleteContact('${c.id}')">🗑️ حذف</button>
+              <button class="small" data-id="${c.id}" onclick="openDealModal('${c.id}')">💼 صفقة</button>
+              <button class="small" data-id="${c.id}" onclick="openNotes('${c.id}')">📝 ملاحظات</button>
+            </div>
+            <div style="margin-top:8px">${ renderTags(c.tags) }</div>
+          </div>`;
+        container.appendChild(el);
+      });
+    }
+
+    // ---------- render companies ----------
+    function renderCompanies(){
+      const container = listContainer;
+      container.innerHTML = '';
+      STATE.companies.forEach(c => {
+        const el = document.createElement('div'); el.className='card-item';
+        el.innerHTML = `<div class="avatar">${ initials(c.name) }</div>
+          <div class="card-body">
+            <div class="card-title">${ escapeHtml(c.name) }</div>
+            <div class="card-sub">${ escapeHtml(c.phone||'-') }</div>
+            <div class="card-actions">
+              <button class="small" onclick="editCompany('${c.id}')">✏️ تعديل</button>
+              <button class="small" onclick="deleteCompany('${c.id}')">🗑️ حذف</button>
+            </div>
+          </div>`;
+        container.appendChild(el);
+      });
+      // add "new company"
+      const addEl = document.createElement('div'); addEl.className='card-item';
+      addEl.innerHTML = `<div class="avatar">+ </div><div class="card-body"><div class="card-title">أضف شركة جديدة</div><div style="margin-top:8px"><button class="btn" onclick="createCompany()">➕ أضف شركة</button></div></div>`;
+      container.prepend(addEl);
+    }
+
+    // ---------- render deals ----------
+    function renderDeals(){
+      const container = listContainer;
+      container.innerHTML = '';
+      STATE.deals.forEach(d => {
+        const contact = STATE.contacts.find(c=>c.id===d.contactId) || {name:'—', phone:''};
+        const el = document.createElement('div'); el.className='card-item';
+        el.innerHTML = `<div class="avatar">D</div><div class="card-body">
+          <div class="card-title">${ escapeHtml(d.title||'بدون عنوان') } <span class="muted">(${ escapeHtml(d.status) })</span></div>
+          <div class="card-sub">جهة اتصال: ${ escapeHtml(contact.name) } — قيمة: <strong>${ d.value } ج</strong></div>
+          <div class="card-actions">
+            <button class="small" onclick="editDeal('${d.id}')">✏️ تعديل</button>
+            <button class="small" onclick="deleteDeal('${d.id}')">🗑️ حذف</button>
+          </div>
+          <div class="card-sub" style="margin-top:8px">${ escapeHtml(d.notes||'') }</div>
+        </div>`;
+        container.appendChild(el);
+      });
+      // add new deal button
+      const addEl = document.createElement('div'); addEl.className='card-item';
+      addEl.innerHTML = `<div class="avatar">+ </div><div class="card-body"><div class="card-title">أضف صفقة جديدة</div><div style="margin-top:8px"><button class="btn" onclick="openDealModal()">➕ أضف صفقة</button></div></div>`;
+      container.prepend(addEl);
+    }
+
+    // ---------- render tasks ----------
+    function renderTasks(){
+      const container = listContainer;
+      container.innerHTML = '';
+      STATE.tasks.forEach(t => {
+        const el = document.createElement('div'); el.className='card-item';
+        el.innerHTML = `<div class="avatar">${ t.done ? '✓' : 'T' }</div><div class="card-body">
+          <div class="card-title">${ escapeHtml(t.title) }</div>
+          <div class="card-sub">متعلق بـ ${ escapeHtml(t.related || '-') } — تاريخ: ${ escapeHtml(t.due||'-') }</div>
+          <div class="card-actions">
+            <button class="small" onclick="toggleTask('${t.id}')">${ t.done ? 'إلغاء' : 'إنهاء' }</button>
+            <button class="small" onclick="removeTask('${t.id}')">🗑️ حذف</button>
+          </div>
+        </div>`;
+        container.appendChild(el);
+      });
+      const addEl = document.createElement('div'); addEl.className='card-item';
+      addEl.innerHTML = `<div class="avatar">+ </div><div class="card-body"><div class="card-title">أضف مهمة</div><div style="margin-top:8px"><button class="btn" onclick="createTask()">➕ أضف مهمة</button></div></div>`;
+      container.prepend(addEl);
+    }
+
+    // ---------- tag renderer ----------
+    function renderTags(tags){
+      if(!tags || tags.length === 0) return '';
+      return tags.map(t=> `<span class="chip">${escapeHtml(t)}</span>`).join(' ');
+    }
+
+    // ---------- initials helper ----------
+    function initials(name){
+      if(!name) return '?';
+      return name.split(' ').map(s=> s[0]).slice(0,2).join('').toUpperCase();
+    }
+
+    // ---------- escape helper ----------
+    function escapeHtml(s){
+      if(!s) return '';
+      return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',\"'\":\"'\"})[m]; });
+    }
+
+    // ---------- contact CRUD ----------
+    function openAddModal(){
+      document.getElementById('modalAdd').classList.add('open');
+      document.getElementById('modalAdd').setAttribute('aria-hidden','false');
+      document.getElementById('modalTitle').textContent = 'إضافة عميل جديد';
+      // clear form
+      ['f-name','f-phone','f-email','f-company','f-bdate','f-tags','f-notes'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f-status').value = 'lead';
+      // ensure save button knows it's new
+      document.getElementById('saveContact').dataset.editId = '';
+    }
+    function closeAddModal(){
+      document.getElementById('modalAdd').classList.remove('open');
+      document.getElementById('modalAdd').setAttribute('aria-hidden','true');
+    }
+    function saveContactFromForm(){
+      const id = document.getElementById('saveContact').dataset.editId;
+      const name = document.getElementById('f-name').value.trim();
+      if(!name){ showToast('الاسم مطلوب'); return; }
+      const contact = {
+        id: id || idGen(),
+        name,
+        phone: document.getElementById('f-phone').value.trim(),
+        email: document.getElementById('f-email').value.trim(),
+        company: document.getElementById('f-company').value.trim(),
+        status: document.getElementById('f-status').value,
+        tags: document.getElementById('f-tags').value.split(',').map(s=>s.trim()).filter(Boolean),
+        bdate: document.getElementById('f-bdate').value.trim(),
+        notes: document.getElementById('f-notes').value.trim()
+      };
+      if(id){
+        // edit
+        const idx = STATE.contacts.findIndex(c=>c.id===id);
+        if(idx>-1) STATE.contacts[idx] = contact;
+        showToast('تم تعديل العميل');
+      } else {
+        STATE.contacts.unshift(contact);
+        showToast('تم إضافة العميل');
+      }
+      saveState();
+      closeAddModal();
+      renderView();
+    }
+    function openEdit(id){
+      const c = STATE.contacts.find(x=>x.id===id);
+      if(!c) return showToast('العميل غير موجود');
+      document.getElementById('modalAdd').classList.add('open'); document.getElementById('modalAdd').setAttribute('aria-hidden','false');
+      document.getElementById('modalTitle').textContent = 'تعديل بيانات العميل';
+      document.getElementById('f-name').value = c.name || '';
+      document.getElementById('f-phone').value = c.phone || '';
+      document.getElementById('f-email').value = c.email || '';
+      document.getElementById('f-company').value = c.company || '';
+      document.getElementById('f-bdate').value = c.bdate || '';
+      document.getElementById('f-tags').value = (c.tags||[]).join(',');
+      document.getElementById('f-notes').value = c.notes || '';
+      document.getElementById('f-status').value = c.status || 'lead';
+      document.getElementById('saveContact').dataset.editId = id;
+    }
+    function deleteContact(id){
+      if(!confirm('هل أنت متأكد من حذف هذا العميل؟')) return;
+      STATE.contacts = STATE.contacts.filter(c=>c.id!==id);
+      // remove deals linked
+      STATE.deals = STATE.deals.filter(d=> d.contactId !== id);
+      saveState(); renderView(); showToast('تم الحذف');
+    }
+
+    // ---------- companies CRUD (simple) ----------
+    function createCompany(){
+      const name = prompt('اسم الشركة:');
+      if(!name) return;
+      STATE.companies.push({ id: idGen(), name: name.trim(), phone:'', notes:'' });
+      saveState(); renderView();
+    }
+    function editCompany(id){
+      const comp = STATE.companies.find(c=>c.id===id);
+      if(!comp) return;
+      const name = prompt('تعديل اسم الشركة:', comp.name);
+      if(name) { comp.name = name.trim(); saveState(); renderView(); }
+    }
+    function deleteCompany(id){
+      if(!confirm('حذف الشركة؟')) return;
+      STATE.companies = STATE.companies.filter(c=>c.id!==id);
+      saveState(); renderView();
+    }
+
+    // ---------- deals CRUD ----------
+    function openDealModal(contactId = ''){
+      // open modal and populate contacts select
+      document.getElementById('modalDeal').classList.add('open'); document.getElementById('modalDeal').setAttribute('aria-hidden','false');
+      document.getElementById('modalDealTitle').textContent = 'إنشاء صفقة';
+      const sel = document.getElementById('d-contact'); sel.innerHTML='';
+      STATE.contacts.forEach(c => {
+        const op = document.createElement('option'); op.value = c.id; op.textContent = c.name + ' — ' + (c.phone||'');
+        sel.appendChild(op);
+      });
+      if(contactId) document.getElementById('d-contact').value = contactId;
+      document.getElementById('d-title').value=''; document.getElementById('d-value').value=''; document.getElementById('d-notes').value='';
+      document.getElementById('saveDeal').dataset.editId = '';
+    }
+    function closeModal(id){
+      document.getElementById(id).classList.remove('open'); document.getElementById(id).setAttribute('aria-hidden','true');
+    }
+    function saveDealFromForm(){
+      const id = document.getElementById('saveDeal').dataset.editId;
+      const title = document.getElementById('d-title').value.trim() || 'صفقة جديدة';
+      const value = Number(document.getElementById('d-value').value) || 0;
+      const contactId = document.getElementById('d-contact').value || null;
+      const status = document.getElementById('d-status').value || 'open';
+      const notes = document.getElementById('d-notes').value.trim();
+      if(id){
+        const idx = STATE.deals.findIndex(d=>d.id===id);
+        if(idx>-1) STATE.deals[idx] = { id, title, value, contactId, status, notes };
+        showToast('تم تعديل الصفقة');
+      } else {
+        STATE.deals.unshift({ id: idGen(), title, value, contactId, status, notes });
+        showToast('تم إنشاء الصفقة');
+      }
+      saveState(); closeModal('modalDeal'); renderView();
+    }
+    function editDeal(id){
+      const d = STATE.deals.find(x=>x.id===id);
+      if(!d) return;
+      openDealModal();
+      document.getElementById('modalDealTitle').textContent = 'تعديل صفقة';
+      document.getElementById('d-title').value = d.title; document.getElementById('d-value').value = d.value; document.getElementById('d-notes').value = d.notes || '';
+      document.getElementById('d-status').value = d.status || 'open';
+      document.getElementById('saveDeal').dataset.editId = id;
+      document.getElementById('d-contact').value = d.contactId || '';
+    }
+    function deleteDeal(id){
+      if(!confirm('حذف هذه الصفقة؟')) return;
+      STATE.deals = STATE.deals.filter(d=>d.id!==id);
+      saveState(); renderView(); showToast('تم حذف الصفقة');
+    }
+
+    // ---------- tasks ----------
+    function createTask(){
+      const title = prompt('عنوان المهمة:');
+      if(!title) return;
+      STATE.tasks.unshift({ id: idGen(), title: title.trim(), related:'', relatedId:'', due:'', done:false });
+      saveState(); renderView(); showToast('تمت إضافة المهمة');
+    }
+    function toggleTask(id){
+      const t = STATE.tasks.find(x=>x.id===id); if(!t) return;
+      t.done = !t.done; saveState(); renderView();
+    }
+    function removeTask(id){
+      if(!confirm('حذف المهمة؟')) return;
+      STATE.tasks = STATE.tasks.filter(x=>x.id!==id); saveState(); renderView();
+    }
+
+    // ---------- notes (quick modal) ----------
+    function openNotes(contactId){
+      const c = STATE.contacts.find(x=>x.id===contactId);
+      if(!c) return showToast('العميل غير موجود');
+      const note = prompt('ملاحظات (اكتب ملاحظة جديدة أو عرّف ملاحظة حالية):', c.notes || '');
+      if(note !== null){ c.notes = note.trim(); saveState(); renderView(); showToast('تم تحديث الملاحظات'); }
+    }
+
+    // ---------- miscellaneous ----------
+
+    // download file helper
+    function downloadFile(filename, content){
+      const blob = new Blob([content], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // restore JSON file
+    function handleRestoreFile(e){
+      const f = e.target.files[0]; if(!f) return;
+      const reader = new FileReader();
+      reader.onload = function(){ try{ const json = JSON.parse(reader.result); if(confirm('استبدال البيانات الحالية بالبيانات من الملف؟')) { STATE = json; saveState(); renderView(); showToast('تم الاستعادة'); } } catch(err){ alert('ملف غير صالح'); } };
+      reader.readAsText(f);
+      e.target.value = '';
+    }
+
+    // CSV import (simple: expects columns name,phone,email,company,status,tags,notes)
+    function handleCSVImport(e){
+      const f = e.target.files[0]; if(!f) return;
+      const reader = new FileReader();
+      reader.onload = function(){
+        const text = reader.result;
+        const lines = text.split('\\n').map(l=>l.trim()).filter(Boolean);
+        const headers = lines.shift().split(',').map(h=>h.trim().toLowerCase());
+        lines.forEach(line => {
+          const cols = line.split(',').map(c => c.trim());
+          const obj = {};
+          headers.forEach((h,i) => obj[h] = cols[i] || '');
+          const contact = {
+            id: idGen(), name: obj.name||obj.fullname||'غير معروف', phone: obj.phone||'', email: obj.email||'', company: obj.company||'', status: obj.status||'lead',
+            tags: (obj.tags||'').split(';').map(x=>x.trim()).filter(Boolean), notes: obj.notes||''
+          };
+          STATE.contacts.push(contact);
+        });
+        saveState(); renderView(); showToast('تم استيراد CSV');
+      };
+      reader.readAsText(f);
+      e.target.value = '';
+    }
+
+    // export CSV (contacts)
+    function exportCSV(){
+      const headers = ['name','phone','email','company','status','tags','notes'];
+      const lines = [ headers.join(',') ];
+      STATE.contacts.forEach(c => {
+        const row = [ c.name||'', c.phone||'', c.email||'', c.company||'', c.status||'', (c.tags||[]).join(';'), c.notes||'' ];
+        lines.push(row.map(v=> `"${String(v).replace(/"/g,'""')}"`).join(','));
+      });
+      downloadFile('contacts.csv', lines.join('\\n'));
+    }
+
+    // ---------- edit company / deal inline placeholders ----------
+    function editCompanyInline(){ /* optional */ }
+
+    // ---------- small UI tools ----------
+    function escapeHtml(s){ return s==null ? '' : String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":\"'\"})[m]; }); }
+
+    // ---------- export/import JSON (contacts only) helper used above ----------
+
+    // ---------- render contacts helper for external call ----------
+    window.openEdit = openEdit; window.deleteContact = deleteContact; window.openDealModal = openDealModal;
+    window.openNotes = openNotes; window.editCompany = editCompany; window.deleteCompany = deleteCompany;
+    window.editDeal = editDeal; window.deleteDeal = deleteDeal; window.toggleTask = toggleTask; window.removeTask = removeTask;
+
+    // ---------- simple utility to refresh view from global search input ----------
+    document.getElementById('globalSearch')?.addEventListener('input', function(e){
+      const q = e.target.value.trim().toLowerCase();
+      if(!q) return renderView();
+      // search across contacts/deals/companies by name/title
+      const res = STATE.contacts.filter(c => (c.name||'').toLowerCase().includes(q) || (c.phone||'').includes(q));
+      renderContacts(res);
+    });
+
+    // ---------- helper to edit deal inline ----------
+    function editDealInline(){ /* optional extension */ }
+
+    // ---------- small action: save before unload ----------
+    window.addEventListener('beforeunload', ()=> saveState());
+
+    // ---------- finalize ----------
+    // ensure stats and UI ready
+    renderStats();
+    populateFilters();
+    // initial render
+    renderView();
+
+  </script>
+</body>
+</html>
